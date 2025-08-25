@@ -1,0 +1,23 @@
+# Node / Vite
+node_modules/
+dist/
+.vite/
+*.log
+
+# Env / Firebase secrets
+.env
+.env.*.local
+.firebase/
+.firebase-*
+
+# Firebase Functions
+functions/node_modules/
+functions/.runtimeconfig.json
+functions/.env
+functions/.env.*
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

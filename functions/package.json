@@ -1,0 +1,17 @@
+{
+  "name": "rallyworld-functions",
+  "private": true,
+  "engines": { "node": "22" },
+  "type": "commonjs",
+  "scripts": {
+    "build": "echo \"no build step\"",
+    "lint": "echo \"skip lint\"",
+    "serve": "firebase emulators:start --only functions,firestore",
+    "deploy": "firebase deploy --only functions"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.21.0",
+    "firebase-admin": "^12",
+    "firebase-functions": "^4"
+  }
+}

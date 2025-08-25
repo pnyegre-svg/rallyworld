@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function userRole(u) {
+      return get(/databases/$(database)/documents/users/$(u)).data.role;
+    }
+    function hasRole(r) { return isSignedIn() && userRole(uid()) == r; }
+    function hasAnyRole(rs) { return isSignedIn() && userRole(uid()) in rs; }
+
+    // Users
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if hasRole('organizer') ||
+        (uid() == userId &&
+         request.resource.data.diff(resource.data).changedKeys().hasOnly(['name','avatarUrl']));
+    }
+
+    // Events & Stages
+    match /events/{id} {
+      allow read: if true;
+      allow write: if hasRole('organizer');
+    }
+    match /stages/{id} {
+      allow read: if true;
+      allow write: if hasRole('organizer');
+    }
+
+    // Competitors & Startlists
+    match /competitors/{id} {
+      allow read: if true;
+      allow write: if hasRole('organizer');
+    }
+    match /startlists/{stageId} {
+      allow read: if true;
+      allow write: if hasRole('organizer');
+    }
+
+    // Timings (timekeeper-only)
+    match /timings/{id} {
+      allow read: if true;
+      allow write: if hasRole('timekeeper');
+    }
+
+    // Leaderboards (CF only)
+    match /leaderboards/{stageId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Fan Feed posts (system + org/competitor)
+    match /posts/{postId} {
+      allow read: if true;
+
+      // System posts (from Cloud Functions)
+      allow create: if request.resource.data.authorUid == "system" &&
+                    request.resource.data.keys().hasOnly(['authorUid','text','eventId','createdAt']);
+
+      // Organizers & competitors posting as themselves
+      allow create: if isSignedIn() &&
+                    userRole(uid()) in ['organizer','competitor'] &&
+                    request.resource.data.authorUid == uid() &&
+                    request.resource.data.keys().hasOnly(['authorUid','text','eventId','createdAt']);
+
+      // Update/Delete by author or organizer
+      allow update, delete: if isSignedIn() && (
+        resource.data.authorUid == uid() || hasRole('organizer')
+      );
+    }
+  }
+}
